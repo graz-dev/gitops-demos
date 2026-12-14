@@ -1,0 +1,43 @@
+# Write the promoted chart version into this Stage's Application manifest
+# (targetRevision) on main. The App of Apps parent applies it, and
+# argocd-update waits until the Application runs that version.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: update-version
+  namespace: helm-values
+spec:
+  vars:
+  - name: gitRepo
+    value: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+  - name: chartRepo
+    value: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+  steps:
+  - uses: git-clone
+    config:
+      repoURL: ${{ vars.gitRepo }}
+      checkout:
+      - branch: main
+        path: ./src
+  - uses: yaml-update
+    as: update-version
+    config:
+      path: ./src/apps/solution-2-inline/children/podinfo-${{ ctx.stage }}.yaml
+      updates:
+      - key: spec.source.targetRevision
+        value: ${{ chartFrom(vars.chartRepo, "podinfo").Version }}
+  - uses: git-commit
+    config:
+      path: ./src
+      message: ${{ task.outputs['update-version'].commitMessage }}
+  - uses: git-push
+    config:
+      path: ./src
+  - uses: argocd-update
+    config:
+      apps:
+      - name: podinfo-${{ ctx.stage }}
+        sources:
+        - repoURL: ${{ vars.chartRepo }}
+          chart: podinfo
+          desiredRevision: ${{ chartFrom(vars.chartRepo, "podinfo").Version }}

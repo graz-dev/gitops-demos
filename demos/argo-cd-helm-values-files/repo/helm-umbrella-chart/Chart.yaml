@@ -1,0 +1,9 @@
+apiVersion: v2
+name: podinfo-umbrella
+description: Wraps the upstream podinfo chart
+type: application
+version: 0.1.0
+dependencies:
+- name: podinfo
+  version: 6.17.0
+  repository: http://chartmuseum.chartmuseum.svc.cluster.local:8080

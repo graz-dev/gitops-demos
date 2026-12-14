@@ -1,0 +1,45 @@
+# One Application per file in envs/.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: podinfo
+  namespace: argocd
+  labels:
+    demo: solution-2-appset
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+  - git:
+      repoURL: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+      revision: HEAD
+      files:
+      - path: apps/solution-2-appset/envs/*.yaml
+  template:
+    metadata:
+      name: 'podinfo-{{ .env }}'
+      labels:
+        demo: solution-2-appset
+      finalizers:
+      - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      source:
+        repoURL: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+        chart: podinfo
+        targetRevision: '{{ .chartVersion }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ .env }}'
+      syncPolicy:
+        automated:
+          prune: true
+  # templatePatch keeps replicaCount a number in valuesObject.
+  templatePatch: |
+    spec:
+      source:
+        helm:
+          valuesObject:
+            replicaCount: {{ .replicaCount }}
+            ui:
+              message: {{ .message | quote }}

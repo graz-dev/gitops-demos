@@ -1,0 +1,4 @@
+env: prod
+chartVersion: 6.17.0
+replicaCount: 3
+message: "Hello from prod"

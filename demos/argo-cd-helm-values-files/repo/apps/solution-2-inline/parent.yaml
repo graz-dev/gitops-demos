@@ -1,0 +1,22 @@
+# App of Apps: this Application deploys the three Applications in children/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-apps
+  namespace: argocd
+  labels:
+    demo: solution-2
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+    targetRevision: HEAD
+    path: apps/solution-2-inline/children
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true

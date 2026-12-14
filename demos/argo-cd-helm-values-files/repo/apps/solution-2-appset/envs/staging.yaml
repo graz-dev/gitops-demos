@@ -1,0 +1,4 @@
+env: staging
+chartVersion: 6.17.0
+replicaCount: 2
+message: "Hello from staging"

@@ -1,0 +1,13 @@
+# Every new podinfo chart version in ChartMuseum becomes a piece of Freight.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: podinfo
+  namespace: helm-values
+spec:
+  interval: 1m
+  subscriptions:
+  - chart:
+      repoURL: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+      name: podinfo
+      semverConstraint: ">=6.0.0 <8.0.0"

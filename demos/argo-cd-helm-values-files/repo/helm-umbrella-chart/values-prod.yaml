@@ -1,0 +1,5 @@
+# Values for a dependency go under a key named after it.
+podinfo:
+  replicaCount: 3
+  ui:
+    message: "Hello from prod"

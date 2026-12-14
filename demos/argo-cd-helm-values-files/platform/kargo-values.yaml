@@ -1,0 +1,14 @@
+# Kargo Helm values for the demo. The admin password hash and the token
+# signing key are passed by up.sh.
+api:
+  service:
+    type: NodePort
+    nodePort: 30444
+  argocd:
+    urls:
+      "": https://localhost:18443
+controller:
+  # Gitea and ChartMuseum are plain HTTP inside the cluster. Kargo refuses to
+  # send credentials over HTTP unless this is set (the clone then fails with
+  # "could not read Username"). Use HTTPS outside a local demo.
+  allowCredentialsOverHTTP: true

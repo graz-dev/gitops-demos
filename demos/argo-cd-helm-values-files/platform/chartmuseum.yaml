@@ -1,0 +1,58 @@
+# ChartMuseum: a classic HTTP Helm repository (index.yaml), like the one at
+# https://stefanprodan.github.io/podinfo the article uses.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chartmuseum
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chartmuseum
+  namespace: chartmuseum
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chartmuseum
+  namespace: chartmuseum
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: chartmuseum }
+  template:
+    metadata:
+      labels: { app: chartmuseum }
+    spec:
+      securityContext: { fsGroup: 1000 }
+      containers:
+      - name: chartmuseum
+        image: CHARTMUSEUM_IMAGE
+        env:
+        - { name: STORAGE, value: local }
+        - { name: STORAGE_LOCAL_ROOTDIR, value: /charts }
+        - { name: DISABLE_API, value: "false" }   # lets make up and demo-kargo upload charts
+        ports:
+        - containerPort: 8080
+        volumeMounts:
+        - { name: charts, mountPath: /charts }
+        readinessProbe:
+          httpGet: { path: /health, port: 8080 }
+      volumes:
+      - name: charts
+        persistentVolumeClaim: { claimName: chartmuseum }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chartmuseum
+  namespace: chartmuseum
+spec:
+  type: NodePort
+  selector: { app: chartmuseum }
+  ports:
+  - { name: http, port: 8080, targetPort: 8080, nodePort: 30080 }

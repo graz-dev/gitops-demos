@@ -1,0 +1,202 @@
+# The promotion steps from the post, in each Stage. Only the URLs in vars
+# differ: they point at the local Gitea and ChartMuseum.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: helm-values
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: podinfo
+    sources:
+      direct: true
+  promotionTemplate:
+    spec:
+      # Promotion steps for the Stage (inside its promotionTemplate)
+      vars:
+        - name: gitRepo
+          value: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+        - name: chartRepo
+          value: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+      steps:
+        # 1. Check out the umbrella chart and the Stage's rendered branch
+        - uses: git-clone
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            checkout:
+              - branch: main
+                path: ./src
+              - branch: stage/${{ ctx.stage }}
+                create: true
+                path: ./out
+        # 2. Start the rendered branch from empty
+        - uses: git-clear
+          config:
+            path: ./out
+        # 3. Set podinfo to the version in the Freight being promoted
+        - uses: helm-update-chart
+          config:
+            path: ./src/helm-umbrella-chart
+            charts:
+              - repository: ${{ vars.chartRepo }}
+                name: podinfo
+                version: ${{ chartFrom(vars.chartRepo, "podinfo").Version }}
+        # 4. Render the chart with this Stage's values file
+        - uses: helm-template
+          config:
+            path: ./src/helm-umbrella-chart
+            releaseName: podinfo
+            namespace: ${{ ctx.stage }}
+            buildDependencies: true
+            valuesFiles:
+              - ./src/helm-umbrella-chart/values-${{ ctx.stage }}.yaml
+            outPath: ./out
+        # 5. Commit and push the rendered manifests
+        - uses: git-commit
+          config:
+            path: ./out
+            message: Render podinfo for ${{ ctx.stage }}
+        - uses: git-push
+          config:
+            path: ./out
+        # 6. Sync the Stage's Argo CD Application
+        - uses: argocd-update
+          config:
+            apps:
+              - name: podinfo-${{ ctx.stage }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: staging
+  namespace: helm-values
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: podinfo
+    sources:
+      stages: [dev]
+  promotionTemplate:
+    spec:
+      # Promotion steps for the Stage (inside its promotionTemplate)
+      vars:
+        - name: gitRepo
+          value: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+        - name: chartRepo
+          value: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+      steps:
+        # 1. Check out the umbrella chart and the Stage's rendered branch
+        - uses: git-clone
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            checkout:
+              - branch: main
+                path: ./src
+              - branch: stage/${{ ctx.stage }}
+                create: true
+                path: ./out
+        # 2. Start the rendered branch from empty
+        - uses: git-clear
+          config:
+            path: ./out
+        # 3. Set podinfo to the version in the Freight being promoted
+        - uses: helm-update-chart
+          config:
+            path: ./src/helm-umbrella-chart
+            charts:
+              - repository: ${{ vars.chartRepo }}
+                name: podinfo
+                version: ${{ chartFrom(vars.chartRepo, "podinfo").Version }}
+        # 4. Render the chart with this Stage's values file
+        - uses: helm-template
+          config:
+            path: ./src/helm-umbrella-chart
+            releaseName: podinfo
+            namespace: ${{ ctx.stage }}
+            buildDependencies: true
+            valuesFiles:
+              - ./src/helm-umbrella-chart/values-${{ ctx.stage }}.yaml
+            outPath: ./out
+        # 5. Commit and push the rendered manifests
+        - uses: git-commit
+          config:
+            path: ./out
+            message: Render podinfo for ${{ ctx.stage }}
+        - uses: git-push
+          config:
+            path: ./out
+        # 6. Sync the Stage's Argo CD Application
+        - uses: argocd-update
+          config:
+            apps:
+              - name: podinfo-${{ ctx.stage }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: helm-values
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: podinfo
+    sources:
+      stages: [staging]
+  promotionTemplate:
+    spec:
+      # Promotion steps for the Stage (inside its promotionTemplate)
+      vars:
+        - name: gitRepo
+          value: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+        - name: chartRepo
+          value: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+      steps:
+        # 1. Check out the umbrella chart and the Stage's rendered branch
+        - uses: git-clone
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            checkout:
+              - branch: main
+                path: ./src
+              - branch: stage/${{ ctx.stage }}
+                create: true
+                path: ./out
+        # 2. Start the rendered branch from empty
+        - uses: git-clear
+          config:
+            path: ./out
+        # 3. Set podinfo to the version in the Freight being promoted
+        - uses: helm-update-chart
+          config:
+            path: ./src/helm-umbrella-chart
+            charts:
+              - repository: ${{ vars.chartRepo }}
+                name: podinfo
+                version: ${{ chartFrom(vars.chartRepo, "podinfo").Version }}
+        # 4. Render the chart with this Stage's values file
+        - uses: helm-template
+          config:
+            path: ./src/helm-umbrella-chart
+            releaseName: podinfo
+            namespace: ${{ ctx.stage }}
+            buildDependencies: true
+            valuesFiles:
+              - ./src/helm-umbrella-chart/values-${{ ctx.stage }}.yaml
+            outPath: ./out
+        # 5. Commit and push the rendered manifests
+        - uses: git-commit
+          config:
+            path: ./out
+            message: Render podinfo for ${{ ctx.stage }}
+        - uses: git-push
+          config:
+            path: ./out
+        # 6. Sync the Stage's Argo CD Application
+        - uses: argocd-update
+          config:
+            apps:
+              - name: podinfo-${{ ctx.stage }}

@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-prod
+  namespace: argocd
+  labels:
+    demo: kargo-render
+  annotations:
+    kargo.akuity.io/authorized-stage: helm-values:prod
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    # Plain manifests rendered by Kargo. No Helm here.
+    repoURL: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+    targetRevision: stage/prod
+    path: .
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod

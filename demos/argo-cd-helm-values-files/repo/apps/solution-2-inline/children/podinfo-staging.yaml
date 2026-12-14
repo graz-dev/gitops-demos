@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-staging
+  namespace: argocd
+  labels:
+    demo: solution-2
+  annotations:
+    # Lets the Kargo Stage "staging" sync this Application (update-version variant).
+    kargo.akuity.io/authorized-stage: helm-values:staging
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+    chart: podinfo
+    targetRevision: 6.17.0
+    helm:
+      valuesObject:
+        replicaCount: 2
+        ui:
+          message: "Hello from staging"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true

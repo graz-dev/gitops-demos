@@ -1,0 +1,4 @@
+# Passed straight to the podinfo chart: no wrapper key.
+replicaCount: 2
+ui:
+  message: "Hello from staging"

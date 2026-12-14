@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-dev
+  namespace: argocd
+  labels:
+    demo: solution-1
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+  # 1. The chart, straight from the Helm repository.
+  - repoURL: http://chartmuseum.chartmuseum.svc.cluster.local:8080
+    chart: podinfo
+    targetRevision: 6.17.0
+    helm:
+      valueFiles:
+      - $values/multiple-source-application/values-dev.yaml
+  # 2. The Git repository with the values files, referenced as $values.
+  - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/demos/helm-values.git
+    targetRevision: HEAD
+    ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+  syncPolicy:
+    automated:
+      prune: true

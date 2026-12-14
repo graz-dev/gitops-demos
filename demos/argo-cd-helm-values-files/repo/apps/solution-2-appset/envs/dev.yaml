@@ -1,0 +1,4 @@
+env: dev
+chartVersion: 6.17.0
+replicaCount: 1
+message: "Hello from dev"

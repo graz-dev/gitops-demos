@@ -1,0 +1,14 @@
+# Argo CD Helm values. up.sh passes the admin password hash.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+configs:
+  cm:
+    # Check Git every minute so changes show up quickly.
+    timeout.reconciliation: 60s
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30082   # the chart default, 30080, is taken by ChartMuseum
+    nodePortHttps: 30443
