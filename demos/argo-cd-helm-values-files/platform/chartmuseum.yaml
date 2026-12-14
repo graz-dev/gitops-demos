@@ -1,5 +1,5 @@
-# ChartMuseum: a classic HTTP Helm repository (index.yaml), like the one at
-# https://stefanprodan.github.io/podinfo the article uses.
+# ChartMuseum: a classic HTTP Helm repository with an index.yaml, like many
+# public chart repositories.
 apiVersion: v1
 kind: Namespace
 metadata:

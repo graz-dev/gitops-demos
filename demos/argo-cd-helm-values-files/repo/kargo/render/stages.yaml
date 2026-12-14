@@ -1,5 +1,6 @@
-# The promotion steps from the post, in each Stage. Only the URLs in vars
-# differ: they point at the local Gitea and ChartMuseum.
+# Each Stage renders the umbrella chart with the promoted podinfo version and
+# its own values file, commits the manifests to stage/<stage>, and syncs its
+# Argo CD Application.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
 metadata:

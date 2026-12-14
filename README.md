@@ -1,7 +1,7 @@
 # gitops-demos
 
-Local, reproducible demos for Akuity blog posts, talks and workshops about Argo CD and Kargo. Each demo goes with one piece of content and runs on its own kind cluster.
+Local, reproducible demos of Argo CD and Kargo. Each demo runs on its own kind cluster, with everything it needs installed by one command.
 
-| Demo | Content | Run |
+| Demo | What it shows | Run |
 |---|---|---|
-| [argo-cd-helm-values-files](demos/argo-cd-helm-values-files/) | Supplying Custom Values Files to Helm Charts in Argo CD | `cd demos/argo-cd-helm-values-files && make up` |
+| [argo-cd-helm-values-files](demos/argo-cd-helm-values-files/) | Three ways to supply your own values to a third-party Helm chart with Argo CD, and promoting chart versions with Kargo | `cd demos/argo-cd-helm-values-files && make up` |
