@@ -1,0 +1,31 @@
+# Steady traffic for the pricing Service, so the analysis always has data.
+# "Connection: close" opens a new connection for every request: the Service
+# then spreads requests across all pricing pods, and the canary gets its share
+# by pod count. With keep-alive, traffic would stick to a few pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricing-load
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pricing-load
+  template:
+    metadata:
+      labels:
+        app: pricing-load
+    spec:
+      containers:
+        - name: load
+          # The podinfo image ships curl, so no extra image is needed.
+          image: ghcr.io/stefanprodan/podinfo:7.0.0
+          command: ["sh", "-c"]
+          args:
+            - |
+              # 100 requests per second, about 20 per pricing pod. /api/info
+              # gets random errors; probes and the UI page don't.
+              while true; do
+                curl -s -o /dev/null -H "Connection: close" --rate 100/s \
+                  "http://pricing/api/info?n=[1-6000]"
+              done
