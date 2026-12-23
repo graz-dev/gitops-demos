@@ -1,0 +1,6 @@
+# Argo Rollouts Helm values.
+dashboard:
+  enabled: true
+  service:
+    type: NodePort
+    nodePort: 30310

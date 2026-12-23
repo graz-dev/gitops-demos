@@ -1,0 +1,15 @@
+# kind cluster for the argo-rollouts-blue-green-canary demo.
+# The host ports don't clash with the other demos in this repository.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: argo-rollouts-blue-green-canary
+nodes:
+- role: control-plane
+  extraPortMappings:
+  - { containerPort: 30443, hostPort: 19443, listenAddress: 127.0.0.1 }  # Argo CD
+  - { containerPort: 30300, hostPort: 19300, listenAddress: 127.0.0.1 }  # Gitea
+  - { containerPort: 30310, hostPort: 19310, listenAddress: 127.0.0.1 }  # Argo Rollouts dashboard
+  - { containerPort: 30090, hostPort: 19090, listenAddress: 127.0.0.1 }  # Prometheus
+  - { containerPort: 30081, hostPort: 19081, listenAddress: 127.0.0.1 }  # checkout-active
+  - { containerPort: 30082, hostPort: 19082, listenAddress: 127.0.0.1 }  # checkout-preview
+  - { containerPort: 30083, hostPort: 19083, listenAddress: 127.0.0.1 }  # pricing

@@ -1,0 +1,79 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: pricing
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: pricing
+  template:
+    metadata:
+      labels:
+        app: pricing
+    spec:
+      containers:
+        - name: pricing
+          image: ghcr.io/stefanprodan/podinfo:7.0.0
+          command: ["./podinfo", "--port-metrics=9797"]
+          ports:
+            - name: http
+              containerPort: 9898
+            - name: http-metrics
+              containerPort: 9797
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      # Runs in the background for the whole release
+      analysis:
+        templates:
+          - templateName: success-rate
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
+      steps:
+        - setWeight: 20
+        - pause: { duration: 5m }
+        - setWeight: 40
+        - pause: { duration: 5m }
+        - setWeight: 80
+        - pause: { duration: 5m }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: success-rate
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: success-rate
+      # Give the first canary pod time to receive traffic
+      initialDelay: 2m
+      interval: 1m
+      successCondition: result[0] >= 0.95
+      failureLimit: 2
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            (sum(rate(http_requests_total{pod=~"pricing-{{args.canary-hash}}-.*",status!~"5.*"}[2m])) or vector(0))
+            /
+            sum(rate(http_requests_total{pod=~"pricing-{{args.canary-hash}}-.*"}[2m]))
+---
+# The load generator and the pricing URL reach the pods through this Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing
+spec:
+  type: NodePort
+  selector:
+    app: pricing
+  ports:
+    - port: 80
+      targetPort: http
+      nodePort: 30083
