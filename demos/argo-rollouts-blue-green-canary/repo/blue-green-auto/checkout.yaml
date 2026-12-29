@@ -1,0 +1,109 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: checkout
+spec:
+  replicas: 4
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: checkout
+  template:
+    metadata:
+      labels:
+        app: checkout
+    spec:
+      containers:
+        - name: checkout
+          image: ghcr.io/stefanprodan/podinfo:7.0.0
+          command: ["./podinfo", "--port-metrics=9797"]
+          ports:
+            - name: http
+              containerPort: 9898
+            - name: http-metrics
+              containerPort: 9797
+  strategy:
+    blueGreen:
+      activeService: checkout-active
+      previewService: checkout-preview
+      # Promote as soon as the smoke tests pass
+      autoPromotionEnabled: true
+      prePromotionAnalysis:
+        templates:
+          - templateName: checkout-smoke-tests
+      postPromotionAnalysis:
+        templates:
+          - templateName: checkout-success-rate
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: checkout-smoke-tests
+spec:
+  metrics:
+    - name: smoke-tests
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: smoke-tests
+                    # Replace with your own test image and command
+                    image: ghcr.io/stefanprodan/podinfo:7.1.0
+                    command: ["curl", "--fail", "--fail-early", "http://checkout-preview/api/info?n=[1-20]"]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: checkout-success-rate
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: success-rate
+      # Give the first canary pod time to receive traffic
+      initialDelay: 2m
+      interval: 1m
+      count: 5
+      successCondition: result[0] >= 0.95
+      failureLimit: 2
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            (sum(rate(http_requests_total{pod=~"checkout-{{args.canary-hash}}-.*",status!~"5.*"}[2m])) or vector(0))
+            /
+            sum(rate(http_requests_total{pod=~"checkout-{{args.canary-hash}}-.*"}[2m]))
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout-active
+spec:
+  type: NodePort
+  selector:
+    app: checkout
+  ports:
+    - port: 80
+      targetPort: http
+      nodePort: 30081
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout-preview
+spec:
+  type: NodePort
+  selector:
+    app: checkout
+  ports:
+    - port: 80
+      targetPort: http
+      nodePort: 30082
