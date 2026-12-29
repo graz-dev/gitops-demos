@@ -1,0 +1,32 @@
+# Steady production traffic for checkout-active, so the post-promotion
+# analysis has data. The preview Service gets no traffic from it.
+# "Connection: close" opens a new connection for every request, so the Service
+# spreads requests evenly across the active pods. With keep-alive, traffic
+# would stick to a few pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-load
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: checkout-load
+  template:
+    metadata:
+      labels:
+        app: checkout-load
+    spec:
+      containers:
+        - name: load
+          # The podinfo image ships curl, so no extra image is needed.
+          image: ghcr.io/stefanprodan/podinfo:7.0.0
+          command: ["sh", "-c"]
+          args:
+            - |
+              # 100 requests per second, about 25 per active pod. /api/info
+              # gets random errors; probes and the UI page don't.
+              while true; do
+                curl -s -o /dev/null -H "Connection: close" --rate 100/s \
+                  "http://checkout-active/api/info?n=[1-6000]"
+              done
